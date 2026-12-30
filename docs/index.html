@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T9 KeyHelper — 物理テンキー搭載 Android 端末向けホットキー補助アプリ</title>
+  <meta name="description" content="T9 KeyHelper は物理テンキー搭載 Android 端末向けのオープンソース補助アプリです。ホーム画面での * アプリ起動・# マナーモード切替、メディア操作、Apple Music シーク、1/3 ページスクロール、IME 自動パススルーに対応。">
+  <meta property="og:title" content="T9 KeyHelper — 物理テンキー搭載 Android 端末向けホットキー補助アプリ">
+  <meta property="og:description" content="物理テンキーを音楽リモコン＆ページスクロール＆ショートカットキーに変える、完全オフラインの軽量ユーザー補助アプリ。">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-icon" src="assets/icon.png" alt="T9 KeyHelper アプリアイコン" width="34" height="34">
+        <span>T9 KeyHelper</span>
+      </a>
+
+      <nav class="site-nav" aria-label="ページ内ナビゲーション">
+        <a href="#preview">実機シミュレーター</a>
+        <a href="#features">特徴</a>
+        <a href="#hardkeys">物理キー操作</a>
+        <a href="#setup">導入手順</a>
+        <a href="#license">ライセンス</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="site-theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="サイトの表示テーマを切替">
+          <span id="site-theme-label">ダーク</span>
+        </button>
+        <a id="header-download-btn" class="btn btn-primary btn-sm" href="https://github.com/prontplay/T9KeyHelper/releases/tag/v1.0.0-beta.1" target="_blank" rel="noopener">ダウンロード</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="eyebrow">Android Open Source Accessibility Helper</p>
+          <h1>物理テンキーを、<br>快適リモコン＆ショートカットに。</h1>
+          <p class="hero-lead">
+            <strong>T9 KeyHelper</strong> は、物理テンキー搭載 Android 端末向けの軽量・完全オフラインのユーザー補助アプリです。ホーム画面での <code>*</code> アプリ起動・<code>#</code> マナーモード切替、ホワイトリスト対応のメディア操作（Apple Music 専用最適化含む）、<code>1</code> / <code>3</code> キーのページスクロール、IME 表示中の自動パススルーをシンプルな Material 3 設定画面にまとめました。
+          </p>
+          <div class="hero-actions">
+            <a id="hero-download-btn" class="btn btn-primary" href="https://github.com/prontplay/T9KeyHelper/releases/tag/v1.0.0-beta.1" target="_blank" rel="noopener">
+              <span id="hero-release-label">v1.0.0-beta.1 APK をダウンロード</span>
+            </a>
+            <a class="btn btn-secondary" href="#preview">実機シミュレーターを試す</a>
+          </div>
+          <dl class="spec-row">
+            <div class="spec-item">
+              <dt>APK サイズ</dt>
+              <dd id="spec-apk-size">約 5.6 MB</dd>
+            </div>
+            <div class="spec-item">
+              <dt>対応 OS</dt>
+              <dd>Android 7.0+</dd>
+            </div>
+            <div class="spec-item">
+              <dt>通信権限</dt>
+              <dd>完全オフライン</dd>
+            </div>
+            <div class="spec-item">
+              <dt>ライセンス</dt>
+              <dd>Apache 2.0</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-photo-frame">
+            <img src="assets/hero-device.jpg" alt="物理テンキー搭載のコンパクト Android 端末とワイヤレスイヤホン" width="1200" height="900">
+            <div class="hero-caption">
+              <span class="hero-caption-status">
+                <span class="status-char-badge" aria-hidden="true">*</span>
+                <span>音楽操作・スクロール・マナー切替に対応</span>
+              </span>
+              <span>API 24〜35</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Realistic Interactive Device Simulator -->
+    <section id="preview" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>実機画面＆物理テンキー操作シミュレーター</h2>
+          <p>端末上の物理キー（<code>*</code>・<code>#</code>・<code>1</code>・<code>3</code>・十字キー）をクリック／長押しして、ホームショートカット・Apple Music 再生＆シーク・ミニプレイヤー展開・ページスクロール・IME 自動パススルーを体感できます。</p>
+        </div>
+
+        <div class="sim-layout">
+          <!-- Interactive Qin Device -->
+          <div class="device-stage">
+            <div class="device-shell" id="device-shell" tabindex="0" aria-label="T9 KeyHelper 実機テンキーシミュレーター">
+              <img class="device-photo" src="assets/device-qin.png" alt="物理テンキー搭載 Android 端末" width="409" height="1000">
+
+              <!-- LCD Viewport -->
+              <div class="device-lcd" id="device-lcd" data-lcd-theme="light" data-screen="am-full">
+                <!-- Status Bar -->
+                <div class="lcd-statusbar">
+                  <span>20:54</span>
+                  <div class="lcd-status-right">
+                    <span class="lcd-status-badge is-ime" id="lcd-ime-badge" hidden>IME</span>
+                    <span class="lcd-status-badge" id="lcd-ringer-badge">通常</span>
+                    <span>98%</span>
+                  </div>
+                </div>
+
+                <div class="lcd-viewport">
+                  <!-- View 1: Home Launcher -->
+                  <div class="lcd-view lcd-home" id="lcd-view-home">
+                    <div class="lcd-clock-widget">
+                      <div class="lcd-clock-time">20:54</div>
+                      <div class="lcd-clock-date">12月30日 (水)</div>
+                      <div class="lcd-manner-chip" id="lcd-home-manner">着信音: 通常</div>
+                    </div>
+
+                    <div>
+                      <div class="lcd-home-grid">
+                        <button type="button" class="lcd-app-tile" data-open-screen="am-full">
+                          <span class="lcd-app-ico ico-music">♪</span>
+                          <span class="lcd-app-lbl">Music</span>
+                        </button>
+                        <button type="button" class="lcd-app-tile" data-open-screen="settings">
+                          <span class="lcd-app-ico ico-t9"><img src="assets/icon.png" alt="T9 KeyHelper"></span>
+                          <span class="lcd-app-lbl">T9 Helper</span>
+                        </button>
+                        <button type="button" class="lcd-app-tile" data-open-screen="scroll">
+                          <span class="lcd-app-ico ico-feed">☰</span>
+                          <span class="lcd-app-lbl">Feed</span>
+                        </button>
+                        <button type="button" class="lcd-app-tile" data-open-screen="home">
+                          <span class="lcd-app-ico ico-dial">☎</span>
+                          <span class="lcd-app-lbl">Phone</span>
+                        </button>
+                      </div>
+                      <div class="lcd-home-hint" style="margin-top: 8px;"><code>*</code> 長押しで起動 / <code>#</code> 長押しでマナー切替</div>
+                    </div>
+                  </div>
+
+                  <!-- View 2: Apple Music Full Player -->
+                  <div class="lcd-view lcd-am-full is-active" id="lcd-view-am-full">
+                    <div class="lcd-am-top">
+                      <span>Apple Music</span>
+                      <button type="button" class="lcd-am-mini-btn" id="lcd-go-mini">ミニ表示</button>
+                    </div>
+
+                    <div class="lcd-am-art" id="lcd-am-art">
+                      <span class="lcd-am-art-note">♪</span>
+                      <span class="lcd-am-art-tag">NOW PLAYING</span>
+                    </div>
+
+                    <div class="lcd-am-meta">
+                      <div class="lcd-am-title" id="lcd-am-title">Midnight Commute</div>
+                      <div class="lcd-am-artist" id="lcd-am-artist">Physical Keys Collective</div>
+                    </div>
+
+                    <div class="lcd-seek-wrap">
+                      <div class="lcd-drag-ghost" id="lcd-drag-ghost">ドラッグ +5s</div>
+                      <div class="lcd-seek-track">
+                        <div class="lcd-seek-fill" id="lcd-seek-fill">
+                          <span class="lcd-seek-thumb"></span>
+                        </div>
+                      </div>
+                      <div class="lcd-seek-times">
+                        <span id="lcd-time-cur">0:42</span>
+                        <span id="lcd-time-rem">-2:38</span>
+                      </div>
+                    </div>
+
+                    <div class="lcd-am-controls">
+                      <span class="lcd-am-ctl" id="ctl-prev">⏮</span>
+                      <span class="lcd-am-ctl is-main" id="ctl-play">⏸</span>
+                      <span class="lcd-am-ctl" id="ctl-next">⏭</span>
+                    </div>
+                  </div>
+
+                  <!-- View 3: Apple Music Mini-Player -->
+                  <div class="lcd-view lcd-am-mini" id="lcd-view-am-mini">
+                    <div class="lcd-mini-header">
+                      ライブラリ
+                      <span>← / → フォーカス移動</span>
+                    </div>
+                    <div class="lcd-mini-list" id="lcd-mini-list"></div>
+                    <div class="lcd-mini-bar" id="lcd-mini-bar">
+                      <span class="lcd-mini-thumb" style="background: linear-gradient(135deg,#2563eb,#14b8a6);">♪</span>
+                      <div class="lcd-mini-bar-info">
+                        <div class="lcd-mini-bar-title" id="lcd-mini-title">Midnight Commute</div>
+                        <div class="lcd-mini-bar-sub">決定キー短押しでフル画面</div>
+                      </div>
+                      <span id="lcd-mini-state" style="font-size: 12px;">⏸</span>
+                    </div>
+                    <div class="lcd-mini-nav">
+                      <span>ホーム</span>
+                      <span>新着</span>
+                      <span>ラジオ</span>
+                      <span>検索</span>
+                    </div>
+                  </div>
+
+                  <!-- View 4: Page Scroll Feed -->
+                  <div class="lcd-view lcd-scroll" id="lcd-view-scroll">
+                    <div class="lcd-scroll-head">
+                      記事リーダー
+                      <span>1: 上 / 3: 下</span>
+                    </div>
+                    <div class="lcd-scroll-body" id="lcd-scroll-body">
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">物理テンキー端末の操作性</div>
+                        <div class="lcd-feed-text">片手で親指を少し動かすだけで、上下スワイプや曲操作を確実に完了できます。</div>
+                      </div>
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">解像度非依存の相対比率ジェスチャー</div>
+                        <div class="lcd-feed-text">固定 px に頼らず画面幅・高さの比率でスワイプ距離を計算するため、小型液晶でも安定します。</div>
+                      </div>
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">スクロール量の微調整</div>
+                        <div class="lcd-feed-text">設定画面のスライダー（15%〜80%）で読みやすい移動量に合わせられます。</div>
+                      </div>
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">IME 表示中は自動一時停止</div>
+                        <div class="lcd-feed-text">検索欄やメッセージ入力中に 1/3 キーを押しても、通常通り文字入力が行われます。</div>
+                      </div>
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">バックグラウンド安定動作</div>
+                        <div class="lcd-feed-text">バッテリー最適化除外と excludeFromRecents 設定でタスククリアによる停止を抑止します。</div>
+                      </div>
+                      <div class="lcd-feed-card">
+                        <div class="lcd-feed-title">JSON バックアップ対応</div>
+                        <div class="lcd-feed-text">SAF 経由で設定を JSON に書き出し、端末変更時も簡単に復元できます。</div>
+                      </div>
+                    </div>
+                    <div class="lcd-swipe-trail" id="lcd-swipe-trail"></div>
+                  </div>
+
+                  <!-- View 5: Settings Preview -->
+                  <div class="lcd-view lcd-settings" id="lcd-view-settings">
+                    <div class="lcd-set-title">設定</div>
+                    <div class="lcd-set-hero">
+                      <div class="lcd-set-check">✓</div>
+                      <div class="lcd-set-hero-text">
+                        <div class="lcd-set-hero-title">T9 KeyHelper は有効です</div>
+                        <div class="lcd-set-hero-sub">権限・バッテリー除外が有効</div>
+                      </div>
+                      <span class="lcd-set-pill">使用中</span>
+                    </div>
+
+                    <div class="lcd-set-sec">物理キー操作設定</div>
+                    <div class="lcd-set-card">
+                      <div class="lcd-set-row">
+                        <div class="lcd-set-row-t">ホームショートカット</div>
+                        <div class="lcd-set-row-s" id="lcd-set-home-sub">* 起動: ON / # マナー: ON</div>
+                      </div>
+                      <div class="lcd-set-row">
+                        <div class="lcd-set-row-t">メディア操作</div>
+                        <div class="lcd-set-row-s" id="lcd-set-media-sub">ON / シーク: 5秒</div>
+                      </div>
+                      <div class="lcd-set-row">
+                        <div class="lcd-set-row-t">ページスクロール（1 / 3）</div>
+                        <div class="lcd-set-row-s" id="lcd-set-scroll-sub">ON / 移動量: 45%</div>
+                      </div>
+                    </div>
+
+                    <div class="lcd-set-sec">その他</div>
+                    <div class="lcd-set-card">
+                      <div class="lcd-set-row">
+                        <div class="lcd-set-row-t">詳細設定</div>
+                        <div class="lcd-set-row-s" id="lcd-set-adv-sub">IME一時停止: ON / 長押し: 500ms</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- IME Overlay (Auto-passthrough demo) -->
+                  <div class="lcd-ime-overlay" id="lcd-ime-overlay">
+                    <div class="lcd-ime-banner">IME 表示中 — 自動パススルー有効</div>
+                    <div class="lcd-ime-keys">
+                      <span>あ</span><span>か</span><span>さ</span><span>た</span><span>DEL</span>
+                      <span>な</span><span>は</span><span>ま</span><span>や</span><span>確定</span>
+                    </div>
+                  </div>
+
+                  <!-- Toast inside LCD -->
+                  <div class="lcd-toast" id="lcd-toast" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+
+              <!-- Clickable Physical Keypad Hotspots (calibrated to device-qin.png) -->
+              <button type="button" class="hw-key hw-menu" data-hw="MENU" aria-label="メニューキー"></button>
+              <button type="button" class="hw-key hw-back" data-hw="BACK" aria-label="戻るキー"></button>
+              <button type="button" class="hw-key hw-call" data-hw="CALL" aria-label="発話キー"></button>
+              <button type="button" class="hw-key hw-end" data-hw="END" aria-label="終話キー"></button>
+
+              <button type="button" class="hw-key hw-dpad-up" data-hw="DPAD_UP" aria-label="上キー"></button>
+              <button type="button" class="hw-key hw-dpad-down" data-hw="DPAD_DOWN" aria-label="下キー"></button>
+              <button type="button" class="hw-key hw-dpad-left" data-hw="DPAD_LEFT" aria-label="左キー（短押し: 前の曲 / 長押し: 巻き戻し）"></button>
+              <button type="button" class="hw-key hw-dpad-right" data-hw="DPAD_RIGHT" aria-label="右キー（短押し: 次の曲 / 長押し: 早送り）"></button>
+              <button type="button" class="hw-key hw-dpad-center" data-hw="DPAD_CENTER" aria-label="決定キー（短押し: 再生/一時停止 / ミニ時は展開）"></button>
+
+              <button type="button" class="hw-key hw-1" data-hw="KEY_1" aria-label="1キー（上スクロール）"></button>
+              <button type="button" class="hw-key hw-2" data-hw="KEY_2" aria-label="2キー"></button>
+              <button type="button" class="hw-key hw-3" data-hw="KEY_3" aria-label="3キー（下スクロール）"></button>
+              <button type="button" class="hw-key hw-4" data-hw="KEY_4" aria-label="4キー"></button>
+              <button type="button" class="hw-key hw-5" data-hw="KEY_5" aria-label="5キー"></button>
+              <button type="button" class="hw-key hw-6" data-hw="KEY_6" aria-label="6キー"></button>
+              <button type="button" class="hw-key hw-7" data-hw="KEY_7" aria-label="7キー"></button>
+              <button type="button" class="hw-key hw-8" data-hw="KEY_8" aria-label="8キー"></button>
+              <button type="button" class="hw-key hw-9" data-hw="KEY_9" aria-label="9キー"></button>
+              <button type="button" class="hw-key hw-star" data-hw="STAR" aria-label="*キー（ホーム画面で長押し: アプリ起動）"></button>
+              <button type="button" class="hw-key hw-0" data-hw="KEY_0" aria-label="0キー"></button>
+              <button type="button" class="hw-key hw-hash" data-hw="POUND" aria-label="#キー（ホーム画面で長押し: マナーモード切替）"></button>
+            </div>
+            <p class="device-focus-hint">端末をクリックしてフォーカスすると PC キーボード（<code>1</code>/<code>3</code>・矢印・<code>Enter</code>・<code>*</code>・<code>#</code>）でも操作できます</p>
+          </div>
+
+          <!-- Companion Controls Panel -->
+          <div class="sim-panel">
+            <div class="sim-card">
+              <div class="sim-card-head">
+                <h3>操作ステータス＆画面切替</h3>
+                <button type="button" id="lcd-theme-toggle" class="theme-toggle">液晶: ライト</button>
+              </div>
+
+              <div class="sim-live-log" id="sim-live-log">
+                <span id="sim-live-desc">右のタブや端末の物理キーを押してお試しください</span>
+                <span class="sim-live-key" id="sim-live-key">READY</span>
+              </div>
+
+              <div class="seg-tabs" role="tablist" aria-label="シミュレーター画面切替">
+                <button type="button" class="seg-btn" data-screen-btn="home">ホーム</button>
+                <button type="button" class="seg-btn is-active" data-screen-btn="am-full">Apple Music (フル)</button>
+                <button type="button" class="seg-btn" data-screen-btn="am-mini">Apple Music (ミニ)</button>
+                <button type="button" class="seg-btn" data-screen-btn="scroll">ページスクロール</button>
+                <button type="button" class="seg-btn" data-screen-btn="settings">設定画面</button>
+              </div>
+
+              <div class="quick-actions">
+                <button type="button" class="quick-btn" id="btn-demo-star">* 長押し起動</button>
+                <button type="button" class="quick-btn" id="btn-demo-pound"># 長押しマナー</button>
+                <button type="button" class="quick-btn" id="btn-demo-seek-back">← 長押し戻し</button>
+                <button type="button" class="quick-btn" id="btn-demo-seek-fwd">→ 長押し送り</button>
+                <button type="button" class="quick-btn" id="btn-demo-ime" aria-pressed="false">IME 表示切替</button>
+              </div>
+            </div>
+
+            <div class="sim-card">
+              <div class="sim-card-head">
+                <h3>アプリ設定のライブ連動</h3>
+              </div>
+
+              <div class="sim-controls-grid">
+                <label class="control-group" for="sim-seek-sec">
+                  <div class="control-label">
+                    シーク秒数（プルダウン相当）
+                    <span id="sim-seek-val">5秒</span>
+                  </div>
+                  <input id="sim-seek-sec" type="range" min="1" max="10" step="1" value="5">
+                </label>
+
+                <label class="control-group" for="sim-scroll-pct">
+                  <div class="control-label">
+                    ページスクロール量
+                    <span id="sim-scroll-val">45%</span>
+                  </div>
+                  <input id="sim-scroll-pct" type="range" min="15" max="80" step="5" value="45">
+                </label>
+              </div>
+
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input type="checkbox" id="sim-toggle-toast" checked>
+                  マナーモード切替時にトースト表示
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="sim-toggle-ime-pause" checked>
+                  IME 表示中は自動パススルー
+                </label>
+              </div>
+            </div>
+
+            <div class="sim-card">
+              <div class="sim-card-head">
+                <h3>実機でそのまま動くポイント</h3>
+              </div>
+              <p style="margin: 0; font-size: 0.9rem; color: var(--ink-secondary); line-height: 1.75;">
+                Apple Music では再生・一時停止／曲送り・戻しに OS 標準のメディアキー（<code>PLAY</code> / <code>PAUSE</code> / <code>NEXT</code> / <code>PREVIOUS</code>）を使用しつつ、外部コマンドが効かないシークのみシークバーの相対比率ドラッグ（200ms）で確実に操作します。<code>#</code> キー長押しではバイブレーションと任意のトーストで切替をお知らせします。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>T9 KeyHelper の主な特徴</h2>
+          <p>物理テンキー搭載端末で毎日使う操作だけを、軽く・安全に・迷わず扱えるように設計しました。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>ホームショートカット</h3>
+            <p>ホーム画面で <code>*</code> を長押しすると指定アプリを起動（内蔵の標準 Music 起動を抑止して単独起動）。<code>#</code> 長押しでマナーモード（通常 ⇔ バイブ）を切替でき、トースト表示の ON/OFF も選べます。</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>メディア操作＆Apple Music 最適化</h3>
+            <p>ホワイトリストのアプリでのみ中央キー再生/停止・左右キー曲送り/戻し・長押しシーク（1〜10秒）を有効化。Apple Music ではミニプレイヤー展開と相対比率シークバードラッグにも対応しています。</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>1 / 3 キーのページスクロール</h3>
+            <p>選択したアプリ（ブラウザ・SNS・ニュース等）で <code>1</code> を上スクロール、<code>3</code> を下スクロールに変換。移動量は 15%〜80%（5%刻み）のスライダーで画面サイズに合わせて調整できます。</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>IME 表示中の自動パススルー</h3>
+            <p>ソフトキーボード表示中や編集可能な入力欄にフォーカスがある間は、すべてのカスタム操作を自動で一時停止。検索画面やメッセージ入力を妨げません。</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>Material 3 フル画面設定＆ウィザード</h3>
+            <p>ポップアップを使わず、ブルー基調のフル画面カテゴリ遷移＆即時自動保存で構成。4ステップの初期設定ウィザード、JSON 書出し／読込み、アイコン非表示切替、アイコン付きアプリ選択一覧を備えます。</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>完全オフライン＆バックグラウンド安定化</h3>
+            <p>ネットワーク権限（<code>INTERNET</code>）は一切なし。バッテリー最適化除外（Doze モード対策）、<code>excludeFromRecents</code>、<code>NotificationListenerService.requestRebind()</code> 強化により停止を防ぎます。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Key Mapping Table -->
+    <section id="hardkeys" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>物理テンキー・キー割り当て一覧</h2>
+          <p>表示対象を絞り込んで、画面状態ごとの動作を確認できます。</p>
+        </div>
+
+        <div class="filter-chips" role="tablist" aria-label="キー割り当てフィルター">
+          <button type="button" class="key-chip is-active" data-filter="all">すべて</button>
+          <button type="button" class="key-chip" data-filter="home">ホーム画面</button>
+          <button type="button" class="key-chip" data-filter="media">メディア操作</button>
+          <button type="button" class="key-chip" data-filter="scroll">ページスクロール</button>
+          <button type="button" class="key-chip" data-filter="ime">IME 表示中</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="key-table">
+            <thead>
+              <tr>
+                <th>画面条件</th>
+                <th>物理キー</th>
+                <th>操作</th>
+                <th>動作</th>
+              </tr>
+            </thead>
+            <tbody id="key-table-body">
+              <tr data-cat="home">
+                <td>ホーム画面</td>
+                <td><code>*</code></td>
+                <td>長押し（既定 500ms）</td>
+                <td>指定アプリを起動（初期値: Apple Music／標準 Music 起動を抑止）</td>
+              </tr>
+              <tr data-cat="home">
+                <td>ホーム画面</td>
+                <td><code>#</code></td>
+                <td>長押し（既定 500ms）</td>
+                <td>マナーモード切替（通常 ⇔ バイブ、バイブ＆任意トースト通知）</td>
+              </tr>
+              <tr data-cat="media">
+                <td>対象メディアアプリ</td>
+                <td><code>決定 / Enter</code></td>
+                <td>短押し</td>
+                <td>再生 / 一時停止（<code>KEYCODE_MEDIA_PLAY</code> / <code>PAUSE</code> を明示送信）</td>
+              </tr>
+              <tr data-cat="media">
+                <td>Apple Music（ミニ）</td>
+                <td><code>決定 / Enter</code></td>
+                <td>短押し</td>
+                <td>ミニプレイヤーバーをタップしてフルプレイヤー画面を展開</td>
+              </tr>
+              <tr data-cat="media">
+                <td>Apple Music（ミニ）</td>
+                <td><code>←</code> / <code>→</code></td>
+                <td>短押し・長押し</td>
+                <td>通常フォーカス移動へスルー（下部タブ誤操作を防止）</td>
+              </tr>
+              <tr data-cat="media">
+                <td>対象メディアアプリ</td>
+                <td><code>←</code> / <code>→</code></td>
+                <td>短押し</td>
+                <td>前の曲 / 次の曲（<code>KEYCODE_MEDIA_PREVIOUS</code> / <code>NEXT</code>）</td>
+              </tr>
+              <tr data-cat="media">
+                <td>対象メディアアプリ</td>
+                <td><code>←</code> / <code>→</code></td>
+                <td>長押し（リピート）</td>
+                <td>巻き戻し / 早送り（1〜10秒／Apple Music は相対比率バー操作対応）</td>
+              </tr>
+              <tr data-cat="scroll">
+                <td>スクロール対象アプリ</td>
+                <td><code>1</code></td>
+                <td>短押し</td>
+                <td>上へスクロール（下方向スワイプ／移動量 15%〜80%）</td>
+              </tr>
+              <tr data-cat="scroll">
+                <td>スクロール対象アプリ</td>
+                <td><code>3</code></td>
+                <td>短押し</td>
+                <td>下へスクロール（上方向スワイプ／移動量 15%〜80%）</td>
+              </tr>
+              <tr data-cat="ime">
+                <td>IME 表示中・入力欄</td>
+                <td>すべてのキー</td>
+                <td>短押し・長押し</td>
+                <td>自動で一時停止し、システム／IME へそのままパススルー</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup Guide -->
+    <section id="setup" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>インストールと初期設定（4ステップ）</h2>
+          <p>初回起動時はウィザードが自動で立ち上がり、必要な権限を順番に案内します。</p>
+        </div>
+
+        <ol class="steps-list">
+          <li class="step-card">
+            <span class="step-num">1</span>
+            <div>
+              <h3>APK をダウンロードしてインストール</h3>
+              <p><a href="https://github.com/prontplay/T9KeyHelper/releases" target="_blank" rel="noopener">GitHub Releases</a> から最新の <code>T9KeyHelper-debug.apk</code> を入手し、端末にインストールして開きます。</p>
+            </div>
+          </li>
+          <li class="step-card">
+            <span class="step-num">2</span>
+            <div>
+              <h3>ユーザー補助サービスを ON</h3>
+              <p>物理キーの検知およびスワイプ・シーク操作のために、ユーザー補助の一覧から「T9 KeyHelper」を有効にします。</p>
+            </div>
+          </li>
+          <li class="step-card">
+            <span class="step-num">3</span>
+            <div>
+              <h3>通知へのアクセスを許可</h3>
+              <p>再生状態（再生中／一時停止中）とシーク位置を正確に取得するため、通知へのアクセスを許可します。</p>
+            </div>
+          </li>
+          <li class="step-card">
+            <span class="step-num">4</span>
+            <div>
+              <h3>バッテリー最適化をオフにして完了</h3>
+              <p>Doze モード等の省電力機能によるサービス停止を防ぐため、バッテリー最適化の除外を許可したら準備完了です。</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer id="license" class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/icon.png" alt="T9 KeyHelper" width="28" height="28" style="border-radius: 7px;">
+          <span>T9 KeyHelper</span>
+        </div>
+        <p style="margin: 0;">物理テンキー搭載 Android 端末向けのオープンソース・ホットキー補助アプリ。完全オフラインで動作します。</p>
+        <div class="footer-links">
+          <a href="https://github.com/prontplay/T9KeyHelper" target="_blank" rel="noopener">GitHub リポジトリ</a>
+          <a href="https://github.com/prontplay/T9KeyHelper/releases" target="_blank" rel="noopener">Releases (APK)</a>
+          <a href="https://prontplay.github.io/HyperWnn/" target="_blank" rel="noopener">姉妹アプリ: HyperWnn</a>
+        </div>
+      </div>
+
+      <div class="footer-meta">
+        <h3>ライセンス</h3>
+        <p>T9 KeyHelper は <strong>Apache License, Version 2.0</strong> のもとで公開されています。</p>
+        <p>Copyright © 2026 prontplay</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

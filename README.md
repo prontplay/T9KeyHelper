@@ -2,6 +2,7 @@
 
 **T9 KeyHelper** は、物理テンキー搭載 Android 端末向けの汎用ホットキー・メディア操作・ページスクロール補助アプリ（ユーザー補助サービス）です。
 
+- **紹介・実機シミュレーターサイト（GitHub Pages）**: https://prontplay.github.io/T9KeyHelper/
 - **最新リリース（APK ダウンロード）**: https://github.com/prontplay/T9KeyHelper/releases
 
 ---
