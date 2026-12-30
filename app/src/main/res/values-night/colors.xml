@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="md_primary">#8AB4F8</color>
+    <color name="md_on_primary">#062E6F</color>
+    <color name="md_primary_container">#173A73</color>
+    <color name="md_on_primary_container">#D3E3FD</color>
+
+    <color name="md_secondary">#8AB4F8</color>
+    <color name="md_on_secondary">#062E6F</color>
+    <color name="md_secondary_container">#1F3557</color>
+    <color name="md_on_secondary_container">#D3E3FD</color>
+
+    <color name="app_bg">#121417</color>
+    <color name="card_surface">#1E2126</color>
+    <color name="card_stroke">#2C313A</color>
+
+    <color name="text_primary">#E8EAED</color>
+    <color name="text_secondary">#9AA0A6</color>
+
+    <color name="hero_active_bg">#173A73</color>
+    <color name="hero_active_title">#D3E3FD</color>
+    <color name="hero_active_sub">#A8C7FA</color>
+    <color name="hero_active_pill_bg">#0B2247</color>
+    <color name="hero_active_pill_text">#A8C7FA</color>
+
+    <color name="hero_warn_bg">#4A1D1B</color>
+    <color name="hero_warn_title">#F9DEDC</color>
+    <color name="hero_warn_sub">#F2B8B5</color>
+    <color name="hero_warn_pill_bg">#2D1110</color>
+    <color name="hero_warn_pill_text">#F2B8B5</color>
+
+    <color name="status_on_bg">#163624</color>
+    <color name="status_on_text">#80DFAA</color>
+    <color name="status_off_bg">#3E1A1A</color>
+    <color name="status_off_text">#F59E9A</color>
+</resources>

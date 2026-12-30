@@ -1,0 +1,22 @@
+# Android / Gradle build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+app/.cxx/
+local.properties
+signingConfigs.gradle
+*.apk
+*.aab
+release_notes.md
+
+# IDE / OS files
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+*.pyc
+
+# Logs
+hs_err_pid*
+replay_pid*
