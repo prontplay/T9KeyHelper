@@ -45,6 +45,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         private const val MINI_PLAYER_TAP_DURATION_MS = 20L
         private const val PAGE_SCROLL_DURATION_MS = 250L
         private const val MANNER_VIBRATE_MS = 60L
+        private const val PLAY_PAUSE_FALLBACK_DELAY_MS = 320L
+        private const val SKIP_FALLBACK_DELAY_MS = 400L
+        private const val REBIND_THROTTLE_MS = 15_000L
+
+        private val PLAY_PAUSE_LABELS = listOf("再生", "一時停止", "Play", "Pause")
+        private val NEXT_PRIMARY_LABELS = listOf("次の曲", "次へ", "Next")
+        private val NEXT_SECONDARY_LABELS = listOf("早送り", "Forward")
+        private val PREV_PRIMARY_LABELS = listOf("前の曲", "前へ", "Previous")
+        private val PREV_SECONDARY_LABELS = listOf("巻き戻し", "Rewind")
 
         private val MINI_PLAYER_BUTTON_EXCLUSIONS = listOf(
             "再生", "一時停止", "Play", "Pause",
@@ -61,6 +70,12 @@ class AppleMusicAccessibilityService : AccessibilityService() {
 
         // Matches elapsed time ("0:00", "1:23") or remaining time ("-3:45", "−3:45")
         private val PLAYBACK_TIME_REGEX = Regex("^[-−]?\\d{1,2}:\\d{2}$")
+    }
+
+    private enum class AppleMusicControlButton {
+        PLAY_PAUSE,
+        NEXT,
+        PREVIOUS
     }
 
     private data class CenterKeyState(
@@ -87,6 +102,9 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     private val activeScrollKeys = mutableSetOf<Int>()
     private val centerKeyStates = mutableMapOf<Int, CenterKeyState>()
     private val seekKeyStates = mutableMapOf<Int, SeekKeyState>()
+    private var playPauseFallbackRunnable: Runnable? = null
+    private var skipFallbackRunnable: Runnable? = null
+    private var lastRebindRequestTimeMs: Long = 0L
 
     // Independent timer state for '*' (app launch)
     private var starIntercepted = false
@@ -609,11 +627,7 @@ class AppleMusicAccessibilityService : AccessibilityService() {
                 ) {
                     val elapsed = SystemClock.uptimeMillis() - state.downTime
                     if (elapsed < state.longPressTimeoutMs) {
-                        if (isRight) {
-                            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-                        } else {
-                            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-                        }
+                        performSkip(state.targetPackage, isNext = isRight)
                     }
                 }
                 true
@@ -629,9 +643,21 @@ class AppleMusicAccessibilityService : AccessibilityService() {
         return state
     }
 
+    private fun cancelPlayPauseFallback() {
+        playPauseFallbackRunnable?.let { handler.removeCallbacks(it) }
+        playPauseFallbackRunnable = null
+    }
+
+    private fun cancelSkipFallback() {
+        skipFallbackRunnable?.let { handler.removeCallbacks(it) }
+        skipFallbackRunnable = null
+    }
+
     private fun clearAllPendingState() {
         cancelStarTimer()
         cancelPoundTimer()
+        cancelPlayPauseFallback()
+        cancelSkipFallback()
         seekKeyStates.values.forEach { state ->
             state.runnable?.let { handler.removeCallbacks(it) }
         }
@@ -807,6 +833,34 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     // MediaSessionManager & OS-Standard Media Control
     // -------------------------------------------------------------------------
 
+    private fun maybeRequestNotificationListenerRebind() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRebindRequestTimeMs < REBIND_THROTTLE_MS) return
+        if (!AppHelperUtils.isNotificationListenerEnabled(this)) return
+        lastRebindRequestTimeMs = now
+        AppHelperUtils.requestNotificationListenerRebind(this)
+    }
+
+    private fun isSessionUsable(controller: MediaController?): Boolean {
+        val state = controller?.playbackState?.state ?: return false
+        return state == PlaybackState.STATE_PLAYING ||
+            state == PlaybackState.STATE_PAUSED ||
+            state == PlaybackState.STATE_BUFFERING ||
+            state == PlaybackState.STATE_FAST_FORWARDING ||
+            state == PlaybackState.STATE_REWINDING ||
+            state == PlaybackState.STATE_SKIPPING_TO_NEXT ||
+            state == PlaybackState.STATE_SKIPPING_TO_PREVIOUS
+    }
+
+    private fun buildTrackSnapshot(controller: MediaController?): String? {
+        val metadata = controller?.metadata ?: return null
+        val mediaId = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID).orEmpty()
+        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+        val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        val combined = "$mediaId|$title|$artist"
+        return if (combined == "||") null else combined
+    }
+
     private fun findController(targetPackage: String): MediaController? {
         val manager = getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
             ?: return null
@@ -815,9 +869,15 @@ class AppleMusicAccessibilityService : AccessibilityService() {
             manager.getActiveSessions(listenerComponent)
         } catch (e: SecurityException) {
             Log.w(TAG, "getActiveSessions SecurityException", e)
+            maybeRequestNotificationListenerRebind()
             return null
         } catch (e: Exception) {
             Log.w(TAG, "getActiveSessions failed", e)
+            return null
+        }
+
+        if (sessions.isEmpty()) {
+            maybeRequestNotificationListenerRebind()
             return null
         }
 
@@ -856,16 +916,218 @@ class AppleMusicAccessibilityService : AccessibilityService() {
     }
 
     private fun performPlayPause(targetPackage: String) {
+        cancelPlayPauseFallback()
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         val controller = findController(targetPackage)
-        val isPlaying = if (controller != null) {
+
+        if (targetPackage == APPLE_MUSIC_PACKAGE && !isSessionUsable(controller)) {
+            if (clickAppleMusicControlButton(AppleMusicControlButton.PLAY_PAUSE)) {
+                Log.d(TAG, "Play/Pause executed via direct UI click (no usable MediaSession)")
+                return
+            }
+            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            return
+        }
+
+        val wasPlaying = if (controller != null) {
             controller.playbackState?.state == PlaybackState.STATE_PLAYING
         } else {
             audioManager.isMusicActive
         }
 
-        val mediaKey = if (isPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY
+        val mediaKey = if (wasPlaying) KeyEvent.KEYCODE_MEDIA_PAUSE else KeyEvent.KEYCODE_MEDIA_PLAY
         dispatchMediaKey(mediaKey)
+
+        if (targetPackage == APPLE_MUSIC_PACKAGE) {
+            lateinit var fallback: Runnable
+            fallback = Runnable {
+                if (playPauseFallbackRunnable !== fallback) return@Runnable
+                playPauseFallbackRunnable = null
+                if (getCurrentForegroundPackage() != APPLE_MUSIC_PACKAGE || !isFullPlayerVisible()) {
+                    return@Runnable
+                }
+                val afterState = findController(APPLE_MUSIC_PACKAGE)?.playbackState?.state
+                val changed = if (wasPlaying) {
+                    afterState != PlaybackState.STATE_PLAYING &&
+                        (afterState != null || !audioManager.isMusicActive)
+                } else {
+                    afterState == PlaybackState.STATE_PLAYING ||
+                        afterState == PlaybackState.STATE_BUFFERING ||
+                        audioManager.isMusicActive
+                }
+                if (!changed) {
+                    Log.d(TAG, "Media key Play/Pause had no effect (wasPlaying=$wasPlaying, afterState=$afterState); falling back to UI click")
+                    clickAppleMusicControlButton(AppleMusicControlButton.PLAY_PAUSE)
+                }
+            }
+            playPauseFallbackRunnable = fallback
+            handler.postDelayed(fallback, PLAY_PAUSE_FALLBACK_DELAY_MS)
+        }
+    }
+
+    private fun performSkip(targetPackage: String, isNext: Boolean) {
+        cancelSkipFallback()
+        val button = if (isNext) AppleMusicControlButton.NEXT else AppleMusicControlButton.PREVIOUS
+        val mediaKey = if (isNext) KeyEvent.KEYCODE_MEDIA_NEXT else KeyEvent.KEYCODE_MEDIA_PREVIOUS
+        val controller = findController(targetPackage)
+
+        if (targetPackage == APPLE_MUSIC_PACKAGE && !isSessionUsable(controller)) {
+            if (clickAppleMusicControlButton(button)) {
+                Log.d(TAG, "Skip ($button) executed via direct UI click (no usable MediaSession)")
+                return
+            }
+            dispatchMediaKey(mediaKey)
+            return
+        }
+
+        val beforeTrackKey = buildTrackSnapshot(controller)
+        val beforePos = controller?.let { getInterpolatedPositionMs(it) } ?: -1L
+        dispatchMediaKey(mediaKey)
+
+        if (targetPackage == APPLE_MUSIC_PACKAGE) {
+            lateinit var fallback: Runnable
+            fallback = Runnable {
+                if (skipFallbackRunnable !== fallback) return@Runnable
+                skipFallbackRunnable = null
+                if (getCurrentForegroundPackage() != APPLE_MUSIC_PACKAGE || !isFullPlayerVisible()) {
+                    return@Runnable
+                }
+                val afterController = findController(APPLE_MUSIC_PACKAGE)
+                val afterState = afterController?.playbackState?.state
+                val afterTrackKey = buildTrackSnapshot(afterController)
+                val afterPos = afterController?.let { getInterpolatedPositionMs(it) } ?: -1L
+
+                val trackChanged = beforeTrackKey != null && afterTrackKey != null &&
+                    afterTrackKey != beforeTrackKey
+                val skippingState = afterState == PlaybackState.STATE_BUFFERING ||
+                    afterState == PlaybackState.STATE_SKIPPING_TO_NEXT ||
+                    afterState == PlaybackState.STATE_SKIPPING_TO_PREVIOUS
+                val restartedPrev = !isNext && beforePos >= 2500L && afterPos in 0L..2000L
+
+                if (!trackChanged && !skippingState && !restartedPrev) {
+                    Log.d(TAG, "Media key Skip ($button) had no effect; falling back to UI click")
+                    clickAppleMusicControlButton(button)
+                }
+            }
+            skipFallbackRunnable = fallback
+            handler.postDelayed(fallback, SKIP_FALLBACK_DELAY_MS)
+        }
+    }
+
+    private fun clickAppleMusicControlButton(button: AppleMusicControlButton): Boolean {
+        val root = getAppleMusicRootNode() ?: return false
+        val metrics = resources.displayMetrics
+        val screenWidth = metrics.widthPixels
+        val screenHeight = metrics.heightPixels
+        val allNodes = collectAllNodes(root)
+
+        val seekBar = findPlaybackSeekBar(allNodes, screenWidth, screenHeight)
+        val seekBarRect = Rect()
+        val hasSeekBar = seekBar != null && run {
+            seekBar.getBoundsInScreen(seekBarRect)
+            !seekBarRect.isEmpty && seekBarRect.height() > 0
+        }
+        val minControlY = if (hasSeekBar) {
+            (seekBarRect.bottom - (screenHeight * 0.02f).toInt())
+        } else {
+            (screenHeight * 0.45f).toInt()
+        }
+        val maxControlY = (screenHeight * 0.94f).toInt()
+        val maxParentHeightPx = (screenHeight * 0.22f).toInt()
+
+        val labelPasses = when (button) {
+            AppleMusicControlButton.PLAY_PAUSE -> listOf(PLAY_PAUSE_LABELS)
+            AppleMusicControlButton.NEXT -> listOf(NEXT_PRIMARY_LABELS, NEXT_SECONDARY_LABELS)
+            AppleMusicControlButton.PREVIOUS -> listOf(PREV_PRIMARY_LABELS, PREV_SECONDARY_LABELS)
+        }
+
+        // Pass 1: Match by contentDescription / text inside control area
+        for (labels in labelPasses) {
+            val matches = allNodes.mapNotNull { node ->
+                if (!node.isVisibleToUser) return@mapNotNull null
+                val desc = node.contentDescription?.toString()?.trim().orEmpty()
+                val text = node.text?.toString()?.trim().orEmpty()
+                val isMatch = labels.any { label ->
+                    desc.contains(label, ignoreCase = true) || text.contains(label, ignoreCase = true)
+                }
+                if (!isMatch) return@mapNotNull null
+
+                val rect = Rect()
+                node.getBoundsInScreen(rect)
+                if (rect.isEmpty || rect.centerY() < screenHeight * 0.45f || rect.centerY() > maxControlY) {
+                    return@mapNotNull null
+                }
+                node to rect
+            }
+
+            if (matches.isNotEmpty()) {
+                val ordered = matches.sortedWith(
+                    compareByDescending<Pair<AccessibilityNodeInfo, Rect>> { (_, rect) ->
+                        rect.centerY() >= minControlY
+                    }.thenBy { (_, rect) ->
+                        val targetY = if (hasSeekBar) {
+                            seekBarRect.bottom + (screenHeight * 0.08f)
+                        } else {
+                            screenHeight * 0.78f
+                        }
+                        abs(rect.centerY() - targetY)
+                    }
+                )
+                for ((node, rect) in ordered) {
+                    if (performClickOnBoundedNodeOrParent(node, maxParentHeightPx)) {
+                        Log.d(TAG, "Clicked Apple Music $button by label: bounds=$rect")
+                        return true
+                    }
+                }
+            }
+        }
+
+        // Pass 2: Positional fallback — 3-button horizontal transport row below SeekBar
+        val rowMinY = if (hasSeekBar) seekBarRect.bottom else (screenHeight * 0.62f).toInt()
+        val rowMaxY = (screenHeight * 0.90f).toInt()
+        val minBtnSize = (screenWidth * 0.05f).toInt()
+        val maxBtnWidth = (screenWidth * 0.35f).toInt()
+        val maxBtnHeight = (screenHeight * 0.16f).toInt()
+
+        val clickableButtons = allNodes.mapNotNull { node ->
+            if (!node.isVisibleToUser || !node.isClickable) return@mapNotNull null
+            val rect = Rect()
+            node.getBoundsInScreen(rect)
+            if (rect.isEmpty ||
+                rect.centerY() < rowMinY || rect.centerY() > rowMaxY ||
+                rect.width() < minBtnSize || rect.height() < minBtnSize ||
+                rect.width() > maxBtnWidth || rect.height() > maxBtnHeight
+            ) {
+                return@mapNotNull null
+            }
+            node to rect
+        }
+
+        val rowToleranceY = (screenHeight * 0.06f).toInt()
+        var bestRow: List<Pair<AccessibilityNodeInfo, Rect>> = emptyList()
+        for ((_, anchorRect) in clickableButtons) {
+            val row = clickableButtons.filter { (_, r) ->
+                abs(r.centerY() - anchorRect.centerY()) <= rowToleranceY
+            }
+            if (row.size >= 3 && row.size > bestRow.size) {
+                bestRow = row
+            }
+        }
+
+        if (bestRow.size >= 3) {
+            val sortedRow = bestRow.sortedBy { it.second.centerX() }
+            val target = when (button) {
+                AppleMusicControlButton.PREVIOUS -> sortedRow.first()
+                AppleMusicControlButton.PLAY_PAUSE -> sortedRow[sortedRow.size / 2]
+                AppleMusicControlButton.NEXT -> sortedRow.last()
+            }
+            if (target.first.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                Log.d(TAG, "Clicked Apple Music $button by positional row: bounds=${target.second}")
+                return true
+            }
+        }
+
+        return false
     }
 
     private fun performSeek(targetPackage: String, isForward: Boolean, config: KeyHelperConfig) {

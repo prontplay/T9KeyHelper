@@ -12,8 +12,8 @@ android {
         applicationId = "com.applemusickeyhelper"
         minSdk = 24
         targetSdk = 34
-        versionCode = 22
-        versionName = "1.0.0-beta.1"
+        versionCode = 23
+        versionName = "1.0.0-beta.2"
     }
 
     buildTypes {
